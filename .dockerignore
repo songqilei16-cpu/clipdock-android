@@ -7,3 +7,6 @@ tmp_downloads/
 .DS_Store
 .env
 cookies.txt
+android/
+.github/
+*.apk

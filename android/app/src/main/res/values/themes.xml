@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.ClipDock" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#2563EB</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+    </style>
+</resources>

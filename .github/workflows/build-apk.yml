@@ -1,0 +1,75 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Generate release signing keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore /tmp/clipdock-release.jks \
+            -alias clipdock \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass clipdock123 \
+            -keypass clipdock123 \
+            -dname "CN=ClipDock, OU=Web, O=GalaxyQilei, L=Shanghai, S=Shanghai, C=CN"
+
+      - name: Build signed Release APK
+        working-directory: android
+        env:
+          KEYSTORE_PATH: /tmp/clipdock-release.jks
+          KEYSTORE_PASSWORD: clipdock123
+          KEY_ALIAS: clipdock
+          KEY_PASSWORD: clipdock123
+        run: gradle assembleRelease --no-daemon
+
+      - name: Rename APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk ClipDock-v1.0.0.apk
+          ls -lh ClipDock-v1.0.0.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipDock-APK
+          path: ClipDock-v1.0.0.apk
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release upload v1.0.0 ClipDock-v1.0.0.apk --clobber
+          else
+            gh release create v1.0.0 ClipDock-v1.0.0.apk \
+              --title "ClipDock v1.0.0 Android APK" \
+              --notes "ClipDock 安卓客户端（封装 https://dl.galaxyqilei.work），支持系统原生下载器与 App 分享直达。"
+          fi
